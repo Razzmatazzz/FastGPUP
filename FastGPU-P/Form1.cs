@@ -1,4 +1,5 @@
-using MetroFramework.Forms;
+using MaterialSkin.Controls;
+using MaterialSkin;
 using System.Management.Automation;
 using System.Diagnostics;
 using System.Collections.ObjectModel;
@@ -6,15 +7,24 @@ using System.Management;
 
 namespace FastGPU_P
 {
-    public partial class Form1 : MetroForm
+    public partial class Form1 : MaterialForm
     {
         public Form1()
         {
             InitializeComponent();
+            // MaterialSkin manager setup
+            var materialSkinManager = MaterialSkinManager.Instance;
+            materialSkinManager.AddFormToManage(this);
+            materialSkinManager.Theme = MaterialSkinManager.Themes.LIGHT;
+            materialSkinManager.ColorScheme = new ColorScheme(
+                Primary.Blue600, Primary.Blue700,
+                Primary.Blue200, Accent.LightBlue200,
+                TextShade.WHITE
+            );
             Shown += Form1_Shown;
         }
 
-        private void Form1_Shown(Object sender, EventArgs e)
+        private void Form1_Shown(object? sender, EventArgs e)
         {
             int i = 0;
 
@@ -45,7 +55,7 @@ namespace FastGPU_P
 
         }
 
-        private void allocationBar_Scroll(object sender, ScrollEventArgs e)
+        private void allocationBar_Scroll(object sender, EventArgs e)
         {
             this.allocLabel.Text = allocationBar.Value.ToString() + "%";
         }
@@ -85,7 +95,8 @@ namespace FastGPU_P
             }
 
             string _scr = (@"
-    Set-ExecutionPolicy -ExecutionPolicy Unrestricted
+    $oldPolicy = Get-ExecutionPolicy
+    Set-ExecutionPolicy -ExecutionPolicy Unrestricted -Scope Process
     $VMName = " + "\"" + vmBox.GetItemText(vmBox.Text) + "\"" + @"
     $instance = " + "\"" + getGPUInstance(gpuBox.Text) + "\"" + @"
     [decimal]$GPUResourceAllocationPercentage = " + allocationBar.Value.ToString() + @"
@@ -98,6 +109,7 @@ namespace FastGPU_P
     Set-VM -GuestControlledCacheTypes $true -VMName $VMName
     Set-VM -LowMemoryMappedIoSpace 1Gb -VMName $VMName
     Set-VM -HighMemoryMappedIoSpace 32GB -VMName $VMName
+    Set-ExecutionPolicy -ExecutionPolicy $oldPolicy -Scope Process
 ");
             var _ps = PowerShell.Create();
             _ps.AddScript(_scr);
@@ -116,7 +128,8 @@ namespace FastGPU_P
         {
             //
             string _scr = @"
-Set-ExecutionPolicy -ExecutionPolicy Unrestricted
+$oldPolicy = Get-ExecutionPolicy
+Set-ExecutionPolicy -ExecutionPolicy Unrestricted -Scope Process
 Import-Module Storage
 Function Add-VMGpuPartitionAdapterFiles {
     param(
@@ -230,6 +243,9 @@ If ($state_was_running){
     Start-VM $VMName
 }
 ";
+            _scr += @"
+Set-ExecutionPolicy -ExecutionPolicy $oldPolicy -Scope Process
+";
             var _ps = PowerShell.Create();
             _ps.AddScript(_scr);
             Collection<PSObject> _cObj = _ps.Invoke();
@@ -241,7 +257,6 @@ If ($state_was_running){
             {
                 MessageBox.Show("GPU driver updated successfully!");
             }
-            //
         }
 
         private void RemoveButton_Click(object sender, EventArgs e)
